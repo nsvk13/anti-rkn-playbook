@@ -1,0 +1,70 @@
+---
+- name: Stop and disable service
+  ansible.builtin.systemd_service:
+    name: "{{ hysteria2_service }}"
+    state: stopped
+    enabled: false
+  failed_when: false
+
+- name: Stop port hopping
+  ansible.builtin.systemd_service:
+    name: "{{ hysteria2_nft_service }}"
+    state: stopped
+    enabled: false
+  failed_when: false
+
+- name: Detect ufw
+  ansible.builtin.command: ufw status
+  register: hysteria2_ufw
+  changed_when: false
+  failed_when: false
+
+- name: Close ports in ufw
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+    delete: true
+  loop: "{{ hysteria2_firewall_ports }}"
+  when:
+    - hysteria2_manage_firewall
+    - hysteria2_ufw.rc == 0
+    - "'Status: active' in hysteria2_ufw.stdout"
+
+- name: Detect firewalld
+  ansible.builtin.command: firewall-cmd --state
+  register: hysteria2_firewalld
+  changed_when: false
+  failed_when: false
+
+- name: Close ports in firewalld
+  ansible.posix.firewalld:
+    port: "{{ item.port }}/{{ item.proto }}"
+    permanent: true
+    immediate: true
+    state: disabled
+  loop: "{{ hysteria2_firewall_ports }}"
+  when:
+    - hysteria2_manage_firewall
+    - hysteria2_firewalld.rc == 0
+
+- name: Remove files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "/etc/systemd/system/{{ hysteria2_service }}.service"
+    - "/etc/systemd/system/{{ hysteria2_nft_service }}.service"
+    - "{{ hysteria2_bin }}"
+    - "{{ hysteria2_config_dir }}"
+    - "{{ hysteria2_data_dir }}"
+    - /etc/sysctl.d/90-hysteria.conf
+
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Remove system user
+  ansible.builtin.user:
+    name: "{{ hysteria2_user }}"
+    state: absent

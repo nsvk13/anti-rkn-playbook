@@ -1,0 +1,33 @@
+---
+- name: Detect ufw
+  ansible.builtin.command: ufw status
+  register: vless_ufw
+  changed_when: false
+  failed_when: false
+
+- name: Detect firewalld
+  ansible.builtin.command: firewall-cmd --state
+  register: vless_firewalld
+  changed_when: false
+  failed_when: false
+
+- name: Open port in ufw
+  community.general.ufw:
+    rule: allow
+    port: "{{ vless_listen_port | string }}"
+    proto: tcp
+    comment: vless
+  when:
+    - vless_manage_firewall
+    - vless_ufw.rc == 0
+    - "'Status: active' in vless_ufw.stdout"
+
+- name: Open port in firewalld
+  ansible.posix.firewalld:
+    port: "{{ vless_listen_port }}/tcp"
+    permanent: true
+    immediate: true
+    state: enabled
+  when:
+    - vless_manage_firewall
+    - vless_firewalld.rc == 0

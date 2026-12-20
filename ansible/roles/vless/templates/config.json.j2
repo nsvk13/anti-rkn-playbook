@@ -1,0 +1,31 @@
+{#- {{ ansible_managed }} -#}
+{%- set target = vless_reality_target.rsplit(':', 1) -%}
+{%- set rules = [{'action': 'sniff'}] -%}
+{%- if vless_block_private -%}
+{%-   set _ = rules.append({'ip_is_private': true, 'action': 'reject'}) -%}
+{%- endif -%}
+{%- if vless_block_bittorrent -%}
+{%-   set _ = rules.append({'protocol': ['bittorrent'], 'action': 'reject'}) -%}
+{%- endif -%}
+{{ {
+  'log': {'level': 'warn', 'timestamp': false},
+  'inbounds': [{
+    'type': 'vless',
+    'tag': 'vless-reality',
+    'listen': '::',
+    'listen_port': vless_listen_port,
+    'users': [{'uuid': vless_secrets.uuid, 'flow': vless_flow}],
+    'tls': {
+      'enabled': true,
+      'server_name': vless_reality_server_names[0],
+      'reality': {
+        'enabled': true,
+        'handshake': {'server': target[0], 'server_port': target[1] | int},
+        'private_key': vless_secrets.private_key,
+        'short_id': [vless_secrets.short_id],
+      },
+    },
+  }],
+  'outbounds': [{'type': 'direct', 'tag': 'direct'}],
+  'route': {'rules': rules, 'final': 'direct'},
+} | to_nice_json(indent=2) }}

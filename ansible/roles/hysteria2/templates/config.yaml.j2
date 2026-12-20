@@ -1,0 +1,46 @@
+# {{ ansible_managed }}
+listen: :{{ hysteria2_listen_port }}
+
+{% if hysteria2_tls_mode == 'acme' %}
+acme:
+  domains:
+    - {{ hysteria2_domain }}
+  email: {{ hysteria2_acme_email }}
+  dir: {{ hysteria2_data_dir }}/acme
+{% elif hysteria2_tls_mode == 'self_signed' %}
+tls:
+  cert: {{ hysteria2_config_dir }}/server.crt
+  key: {{ hysteria2_config_dir }}/server.key
+{% else %}
+tls:
+  cert: {{ hysteria2_tls_cert }}
+  key: {{ hysteria2_tls_key }}
+{% endif %}
+
+auth:
+  type: password
+  password: {{ hysteria2_auth_password | to_json }}
+
+{% if hysteria2_obfs_password | length > 0 %}
+obfs:
+  type: salamander
+  salamander:
+    password: {{ hysteria2_obfs_password | to_json }}
+{% endif %}
+
+{% if hysteria2_bandwidth_up | length > 0 or hysteria2_bandwidth_down | length > 0 %}
+bandwidth:
+{% if hysteria2_bandwidth_up | length > 0 %}
+  up: {{ hysteria2_bandwidth_up }}
+{% endif %}
+{% if hysteria2_bandwidth_down | length > 0 %}
+  down: {{ hysteria2_bandwidth_down }}
+{% endif %}
+{% endif %}
+ignoreClientBandwidth: {{ hysteria2_ignore_client_bandwidth | bool | lower }}
+
+masquerade:
+  type: proxy
+  proxy:
+    url: {{ hysteria2_masquerade_url }}
+    rewriteHost: true

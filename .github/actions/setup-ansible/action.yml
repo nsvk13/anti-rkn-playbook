@@ -1,0 +1,25 @@
+---
+name: Setup Ansible
+description: Python, ansible-core, ansible-lint, yamllint и коллекции из ansible/requirements.yml
+
+inputs:
+  python-version:
+    description: Версия Python
+    default: "3.13"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: pip
+        cache-dependency-path: ansible/requirements.txt
+
+    - name: Install Python packages
+      shell: bash
+      run: pip install -r ansible/requirements.txt
+
+    - name: Install collections
+      shell: bash
+      run: ansible-galaxy collection install -r ansible/requirements.yml

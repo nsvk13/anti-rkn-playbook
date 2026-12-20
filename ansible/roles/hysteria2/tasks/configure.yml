@@ -1,0 +1,91 @@
+---
+- name: Generate self-signed certificate
+  ansible.builtin.command:
+    cmd: >-
+      openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:prime256v1
+      -days {{ hysteria2_self_signed_days }}
+      -subj /CN={{ hysteria2_self_signed_cn }}
+      -addext subjectAltName=DNS:{{ hysteria2_self_signed_cn }}
+      -keyout {{ hysteria2_config_dir }}/server.key
+      -out {{ hysteria2_config_dir }}/server.crt
+    creates: "{{ hysteria2_config_dir }}/server.crt"
+  when: hysteria2_tls_mode == 'self_signed'
+  notify: Restart hysteria2
+
+- name: Fix certificate permissions
+  ansible.builtin.file:
+    path: "{{ hysteria2_config_dir }}/{{ item }}"
+    owner: "{{ hysteria2_user }}"
+    group: "{{ hysteria2_user }}"
+    mode: "0600"
+  loop:
+    - server.key
+    - server.crt
+  when: hysteria2_tls_mode == 'self_signed'
+
+- name: Render config
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ hysteria2_config_dir }}/config.yaml"
+    owner: "{{ hysteria2_user }}"
+    group: "{{ hysteria2_user }}"
+    mode: "0600"
+  no_log: true
+  notify: Restart hysteria2
+
+- name: Install systemd unit
+  ansible.builtin.template:
+    src: hysteria-server.service.j2
+    dest: "/etc/systemd/system/{{ hysteria2_service }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart hysteria2
+
+- name: Enable and start service
+  ansible.builtin.systemd_service:
+    name: "{{ hysteria2_service }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Get certificate fingerprint for pinning
+  ansible.builtin.command: >-
+    openssl x509 -noout -fingerprint -sha256 -in {{ hysteria2_config_dir }}/server.crt
+  register: hysteria2_cert_fp
+  changed_when: false
+  when: hysteria2_tls_mode == 'self_signed'
+  tags: [uri]
+
+- name: Build client URI
+  vars:
+    _auth: "{{ hysteria2_auth_password | urlencode | replace('/', '%2F') }}"
+    _query: >-
+      {{
+        (
+          (['sni=' ~ (hysteria2_domain if hysteria2_tls_mode == 'acme' else hysteria2_self_signed_cn)]
+            if hysteria2_tls_mode != 'files' else [])
+          + (['obfs=salamander', 'obfs-password=' ~ (hysteria2_obfs_password | urlencode | replace('/', '%2F'))]
+            if hysteria2_obfs_password | length > 0 else [])
+          + (['insecure=1', 'pinSHA256=' ~ (hysteria2_cert_fp.stdout.split('=')[1] | replace(':', '') | lower)]
+            if hysteria2_tls_mode == 'self_signed' else [])
+        ) | join('&')
+      }}
+    _name: "{{ hysteria2_client_name | urlencode | replace('/', '%2F') }}"
+    _ports: >-
+      {{ (hysteria2_port_hopping_start ~ '-' ~ hysteria2_port_hopping_end)
+         if hysteria2_port_hopping else hysteria2_listen_port }}
+  ansible.builtin.set_fact:
+    hysteria2_client_uri: >-
+      hysteria2://{{ _auth }}@{{ hysteria2_client_host }}:{{ _ports }}/?{{ _query }}#{{ _name }}
+    # для клиентов без port hopping в ссылке (например, Forkop 1.0.x)
+    hysteria2_client_uri_single_port: >-
+      hysteria2://{{ _auth }}@{{ hysteria2_client_host }}:{{ hysteria2_listen_port }}/?{{ _query }}#{{ _name }}
+  tags: [uri]
+
+- name: Show client URI
+  ansible.builtin.debug:
+    msg: >-
+      {{ {'uri': hysteria2_client_uri}
+         | combine({'uri_single_port': hysteria2_client_uri_single_port} if hysteria2_port_hopping else {}) }}
+  tags: [uri]

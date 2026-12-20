@@ -1,0 +1,6 @@
+---
+- name: Deploy vless
+  hosts: "{{ target | default('vless') }}"
+  become: true
+  roles:
+    - vless

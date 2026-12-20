@@ -1,0 +1,33 @@
+---
+# present — установить/обновить, absent — снести
+vless_state: present
+
+# версия sing-box без префикса "v"
+# sing-box, а не Xray: Xray-core 26.10.21 и 26.11.9 отклоняют Reality-клиентов на sing-box
+# (Forkop/Podkop, Hiddify), а 26.3.27 ещё пускал. sing-box-сервер принимает и тех, и Xray-клиентов.
+vless_singbox_version: "1.14.10"
+vless_singbox_repo: "SagerNet/sing-box"
+
+# TCP-порт; с hysteria2 не конфликтует, у неё UDP
+vless_listen_port: 443
+
+# Reality: чужой сайт с TLS 1.3 + h2, под который маскируемся
+vless_reality_target: "www.nvidia.com:443"
+vless_reality_server_names:
+  - www.nvidia.com
+
+vless_flow: xtls-rprx-vision
+vless_fingerprint: chrome
+
+# UUID, ключи Reality и short_id генерируются на хосте при первом запуске
+# и хранятся там же (vless_config_dir/secrets.json); в инвентаре секретов нет
+
+# блокировать BitTorrent (хостеры за него банят) и доступ в приватные сети с VPS
+vless_block_bittorrent: true
+vless_block_private: true
+
+# открывать порт в ufw/firewalld, если они активны (сами фаерволы роль не включает)
+vless_manage_firewall: true
+
+vless_client_name: "{{ inventory_hostname }}-vless"
+vless_client_host: "{{ ansible_facts['default_ipv4']['address'] }}"

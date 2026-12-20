@@ -1,0 +1,12 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }}
+# пересоздаём только свою таблицу, чужие правила не трогаем
+table inet {{ hysteria2_nft_table }}
+delete table inet {{ hysteria2_nft_table }}
+
+table inet {{ hysteria2_nft_table }} {
+    chain prerouting {
+        type nat hook prerouting priority dstnat; policy accept;
+        udp dport {{ hysteria2_port_hopping_start }}-{{ hysteria2_port_hopping_end }} redirect to :{{ hysteria2_listen_port }}
+    }
+}

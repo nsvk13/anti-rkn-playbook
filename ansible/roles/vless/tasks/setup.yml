@@ -1,0 +1,63 @@
+---
+- name: Check installed version
+  ansible.builtin.command: "{{ vless_bin }} version"
+  register: vless_installed
+  changed_when: false
+  failed_when: false
+
+- name: Download and verify sing-box
+  when: >-
+    vless_installed.rc != 0 or
+    ('sing-box version ' ~ vless_singbox_version) not in vless_installed.stdout
+  block:
+    - name: Fetch release metadata
+      ansible.builtin.uri:
+        url: "{{ vless_release_api }}"
+        return_content: true
+        headers:
+          Accept: application/vnd.github+json
+      register: vless_release
+
+    - name: Extract archive checksum
+      ansible.builtin.set_fact:
+        vless_sha256: >-
+          {{ (vless_release.json.assets
+              | selectattr('name', 'equalto', vless_asset ~ '.tar.gz')
+              | map(attribute='digest') | first) | regex_replace('^sha256:', '') }}
+
+    - name: Validate checksum
+      ansible.builtin.assert:
+        that: vless_sha256 is match('^[0-9a-f]{64}$')
+        fail_msg: "Не нашёл sha256 для {{ vless_asset }}.tar.gz в релизе"
+        quiet: true
+
+    - name: Download archive
+      ansible.builtin.get_url:
+        url: "{{ vless_release_url }}/{{ vless_asset }}.tar.gz"
+        dest: "/tmp/{{ vless_asset }}.tar.gz"
+        checksum: "sha256:{{ vless_sha256 }}"
+        mode: "0644"
+
+    - name: Unpack archive
+      ansible.builtin.unarchive:
+        src: "/tmp/{{ vless_asset }}.tar.gz"
+        dest: /tmp
+        remote_src: true
+
+    - name: Install binary
+      ansible.builtin.copy:
+        src: "/tmp/{{ vless_asset }}/sing-box"
+        dest: "{{ vless_bin }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+      notify: Restart vless
+
+    - name: Remove archive
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "/tmp/{{ vless_asset }}.tar.gz"
+        - "/tmp/{{ vless_asset }}"

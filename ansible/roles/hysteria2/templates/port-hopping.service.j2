@@ -1,0 +1,17 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Hysteria2 port hopping (nftables)
+After=network-pre.target nftables.service ufw.service firewalld.service
+Wants=network-pre.target
+Before=network.target {{ hysteria2_service }}.service
+# nftables.service на Debian делает flush ruleset при рестарте — поднимаемся следом
+PartOf=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=nft -f {{ hysteria2_nft_file }}
+ExecStop=nft delete table inet {{ hysteria2_nft_table }}
+
+[Install]
+WantedBy=multi-user.target nftables.service

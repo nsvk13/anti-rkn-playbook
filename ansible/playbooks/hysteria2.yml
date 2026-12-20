@@ -1,0 +1,6 @@
+---
+- name: Deploy hysteria2
+  hosts: "{{ target | default('hysteria2') }}"
+  become: true
+  roles:
+    - hysteria2

@@ -1,0 +1,114 @@
+---
+argument_specs:
+  main:
+    short_description: Hysteria2 server
+    description:
+      - Устанавливает Hysteria2 из релизов GitHub с проверкой sha256.
+      - Поднимает systemd-сервис от непривилегированного пользователя.
+      - TLS через ACME, самоподписанный сертификат или свои файлы.
+      - Выводит клиентскую ссылку hysteria2://.
+    author:
+      - Nikita Simakin (@nsvk13)
+    options:
+      hysteria2_state:
+        type: str
+        choices: [present, absent]
+        default: present
+        description: present — установить, absent — удалить.
+      hysteria2_version:
+        type: str
+        default: "2.14.1"
+        description: Версия релиза без префикса app/v.
+      hysteria2_repo:
+        type: str
+        default: HyNetworks/hysteria
+        description: GitHub-репозиторий с релизами.
+      hysteria2_listen_port:
+        type: int
+        default: 443
+        description: UDP-порт сервера.
+      hysteria2_auth_password:
+        type: str
+        required: true
+        no_log: true
+        description: Пароль клиентов, минимум 16 символов.
+      hysteria2_tls_mode:
+        type: str
+        choices: [acme, self_signed, files]
+        default: self_signed
+        description: Источник TLS-сертификата.
+      hysteria2_domain:
+        type: str
+        default: ""
+        description: Домен для ACME, обязателен при tls_mode=acme.
+      hysteria2_acme_email:
+        type: str
+        default: ""
+        description: Email для ACME.
+      hysteria2_tls_cert:
+        type: str
+        default: ""
+        description: Путь к сертификату на хосте при tls_mode=files.
+      hysteria2_tls_key:
+        type: str
+        default: ""
+        description: Путь к ключу на хосте при tls_mode=files.
+      hysteria2_self_signed_cn:
+        type: str
+        default: www.bing.com
+        description: CN/SNI самоподписанного сертификата.
+      hysteria2_self_signed_days:
+        type: int
+        default: 3650
+        description: Срок жизни самоподписанного сертификата.
+      hysteria2_obfs_password:
+        type: str
+        default: ""
+        no_log: true
+        description: Пароль salamander-обфускации; пусто — выключено.
+      hysteria2_masquerade_url:
+        type: str
+        default: https://www.bing.com/
+        description: Upstream для masquerade-прокси.
+      hysteria2_bandwidth_up:
+        type: str
+        default: ""
+        description: Лимит отдачи сервера, например "200 mbps".
+      hysteria2_bandwidth_down:
+        type: str
+        default: ""
+        description: Лимит приёма сервера.
+      hysteria2_ignore_client_bandwidth:
+        type: bool
+        default: false
+        description: Игнорировать заявленную клиентом полосу и всегда использовать BBR.
+      hysteria2_port_hopping:
+        type: bool
+        default: true
+        description: DNAT диапазона UDP-портов на listen-порт через nftables.
+      hysteria2_port_hopping_start:
+        type: int
+        default: 20000
+        description: Начало диапазона port hopping.
+      hysteria2_port_hopping_end:
+        type: int
+        default: 50000
+        description: Конец диапазона port hopping.
+      hysteria2_manage_firewall:
+        type: bool
+        default: true
+        description: Открывать порты в ufw/firewalld, если они активны.
+      hysteria2_tune_sysctl:
+        type: bool
+        default: true
+        description: Поднять net.core.rmem_max/wmem_max.
+      hysteria2_udp_buffer_size:
+        type: int
+        default: 16777216
+        description: Значение UDP-буферов в байтах.
+      hysteria2_client_name:
+        type: str
+        description: Метка в клиентской ссылке, по умолчанию inventory_hostname.
+      hysteria2_client_host:
+        type: str
+        description: Хост в клиентской ссылке, по умолчанию домен или IPv4 хоста.

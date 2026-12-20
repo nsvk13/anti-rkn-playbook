@@ -1,0 +1,16 @@
+---
+vless_user: vless
+vless_bin: /usr/local/bin/sing-box
+vless_config_dir: /etc/vless
+vless_service: vless
+
+vless_arch_map:
+  x86_64: amd64
+  amd64: amd64
+  aarch64: arm64
+  arm64: arm64
+
+vless_arch: "{{ vless_arch_map[ansible_facts['architecture']] | default('unsupported') }}"
+vless_asset: "sing-box-{{ vless_singbox_version }}-linux-{{ vless_arch }}"
+vless_release_api: "https://api.github.com/repos/{{ vless_singbox_repo }}/releases/tags/v{{ vless_singbox_version }}"
+vless_release_url: "https://github.com/{{ vless_singbox_repo }}/releases/download/v{{ vless_singbox_version }}"

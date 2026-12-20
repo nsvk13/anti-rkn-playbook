@@ -1,0 +1,24 @@
+---
+hysteria2_user: hysteria
+hysteria2_bin: /usr/local/bin/hysteria
+hysteria2_config_dir: /etc/hysteria
+hysteria2_data_dir: /var/lib/hysteria
+hysteria2_service: hysteria-server
+
+hysteria2_arch_map:
+  x86_64: amd64
+  amd64: amd64
+  aarch64: arm64
+  arm64: arm64
+
+hysteria2_arch: "{{ hysteria2_arch_map[ansible_facts['architecture']] | default('unsupported') }}"
+hysteria2_asset: "hysteria-linux-{{ hysteria2_arch }}"
+hysteria2_release_url: "https://github.com/{{ hysteria2_repo }}/releases/download/app/v{{ hysteria2_version }}"
+hysteria2_nft_table: hysteria2
+hysteria2_nft_file: "{{ hysteria2_config_dir }}/port-hopping.nft"
+hysteria2_nft_service: hysteria2-port-hopping
+
+hysteria2_firewall_ports: >-
+  {{ [{'port': hysteria2_listen_port | string, 'proto': 'udp'}]
+     + ([{'port': '80', 'proto': 'tcp'}, {'port': '443', 'proto': 'tcp'}]
+        if hysteria2_tls_mode == 'acme' else []) }}

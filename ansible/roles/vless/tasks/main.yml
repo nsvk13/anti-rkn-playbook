@@ -1,0 +1,22 @@
+---
+- name: Install vless
+  when: vless_state == 'present'
+  block:
+    - name: Prepare host
+      ansible.builtin.import_tasks: prepare.yml
+
+    - name: Install sing-box
+      ansible.builtin.import_tasks: setup.yml
+
+    - name: Generate secrets
+      ansible.builtin.import_tasks: secrets.yml
+
+    - name: Open firewall
+      ansible.builtin.import_tasks: firewall.yml
+
+    - name: Configure server
+      ansible.builtin.import_tasks: configure.yml
+
+- name: Remove vless
+  ansible.builtin.import_tasks: destroy.yml
+  when: vless_state == 'absent'

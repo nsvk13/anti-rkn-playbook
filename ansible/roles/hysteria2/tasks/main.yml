@@ -1,0 +1,19 @@
+---
+- name: Install hysteria2
+  when: hysteria2_state == 'present'
+  block:
+    - name: Prepare host
+      ansible.builtin.import_tasks: prepare.yml
+
+    - name: Install binary
+      ansible.builtin.import_tasks: setup.yml
+
+    - name: Open firewall and set up port hopping
+      ansible.builtin.import_tasks: firewall.yml
+
+    - name: Configure server
+      ansible.builtin.import_tasks: configure.yml
+
+- name: Remove hysteria2
+  ansible.builtin.import_tasks: destroy.yml
+  when: hysteria2_state == 'absent'

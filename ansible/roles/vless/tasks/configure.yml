@@ -1,0 +1,49 @@
+---
+- name: Render config
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: "{{ vless_config_dir }}/config.json"
+    owner: root
+    group: "{{ vless_user }}"
+    mode: "0640"
+    validate: "{{ vless_bin }} check -c %s"
+  no_log: true
+  notify: Restart vless
+
+- name: Install systemd unit
+  ansible.builtin.template:
+    src: vless.service.j2
+    dest: "/etc/systemd/system/{{ vless_service }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart vless
+
+- name: Enable and start service
+  ansible.builtin.systemd_service:
+    name: "{{ vless_service }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Build client URI
+  ansible.builtin.set_fact:
+    vless_client_uri: >-
+      vless://{{ vless_secrets.uuid }}@{{ vless_client_host }}:{{ vless_listen_port }}?{{
+        [
+          'encryption=none',
+          'flow=' ~ vless_flow,
+          'security=reality',
+          'sni=' ~ vless_reality_server_names[0],
+          'fp=' ~ vless_fingerprint,
+          'pbk=' ~ vless_secrets.public_key,
+          'sid=' ~ vless_secrets.short_id,
+          'type=tcp',
+        ] | join('&')
+      }}#{{ vless_client_name | urlencode | replace('/', '%2F') }}
+  tags: [uri]
+
+- name: Show client URI
+  ansible.builtin.debug:
+    msg: "{{ vless_client_uri }}"
+  tags: [uri]

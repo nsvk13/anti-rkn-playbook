@@ -1,0 +1,83 @@
+---
+- name: Detect ufw
+  ansible.builtin.command: ufw status
+  register: hysteria2_ufw
+  changed_when: false
+  failed_when: false
+
+- name: Detect firewalld
+  ansible.builtin.command: firewall-cmd --state
+  register: hysteria2_firewalld
+  changed_when: false
+  failed_when: false
+
+- name: Open ports in ufw
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+    comment: hysteria2
+  loop: "{{ hysteria2_firewall_ports }}"
+  when:
+    - hysteria2_manage_firewall
+    - hysteria2_ufw.rc == 0
+    - "'Status: active' in hysteria2_ufw.stdout"
+
+- name: Open ports in firewalld
+  ansible.posix.firewalld:
+    port: "{{ item.port }}/{{ item.proto }}"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ hysteria2_firewall_ports }}"
+  when:
+    - hysteria2_manage_firewall
+    - hysteria2_firewalld.rc == 0
+
+# DNAT срабатывает до фильтрации, поэтому фильтрам достаточно listen-порта
+- name: Configure port hopping
+  when: hysteria2_port_hopping
+  block:
+    - name: Render nftables rules
+      ansible.builtin.template:
+        src: port-hopping.nft.j2
+        dest: "{{ hysteria2_nft_file }}"
+        owner: root
+        group: root
+        mode: "0644"
+        validate: nft -c -f %s
+      notify: Reload port hopping
+
+    - name: Install port hopping unit
+      ansible.builtin.template:
+        src: port-hopping.service.j2
+        dest: "/etc/systemd/system/{{ hysteria2_nft_service }}.service"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload port hopping
+
+    - name: Enable port hopping
+      ansible.builtin.systemd_service:
+        name: "{{ hysteria2_nft_service }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+
+- name: Disable port hopping
+  when: not hysteria2_port_hopping
+  block:
+    - name: Stop port hopping unit
+      ansible.builtin.systemd_service:
+        name: "{{ hysteria2_nft_service }}"
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: Remove port hopping files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "/etc/systemd/system/{{ hysteria2_nft_service }}.service"
+        - "{{ hysteria2_nft_file }}"

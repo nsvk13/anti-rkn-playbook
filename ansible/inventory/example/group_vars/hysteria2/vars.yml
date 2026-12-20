@@ -1,0 +1,9 @@
+---
+# секреты лежат в vault.yml (make vault-edit)
+hysteria2_auth_password: "{{ vault_hysteria2_auth_password }}"
+hysteria2_obfs_password: "{{ vault_hysteria2_obfs_password }}"
+
+hysteria2_listen_port: 443
+hysteria2_port_hopping: true
+hysteria2_port_hopping_start: 20000
+hysteria2_port_hopping_end: 50000

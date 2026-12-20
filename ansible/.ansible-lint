@@ -1,0 +1,9 @@
+---
+profile: production
+
+exclude_paths:
+  - inventory/local/
+  - .ansible/
+
+# vault.yml создаётся локально через make init и в репо не лежит
+mock_roles: []

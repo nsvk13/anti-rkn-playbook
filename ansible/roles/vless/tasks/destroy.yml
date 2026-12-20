@@ -1,0 +1,58 @@
+---
+- name: Stop and disable service
+  ansible.builtin.systemd_service:
+    name: "{{ vless_service }}"
+    state: stopped
+    enabled: false
+  failed_when: false
+
+- name: Detect ufw
+  ansible.builtin.command: ufw status
+  register: vless_ufw
+  changed_when: false
+  failed_when: false
+
+- name: Close port in ufw
+  community.general.ufw:
+    rule: allow
+    port: "{{ vless_listen_port | string }}"
+    proto: tcp
+    delete: true
+  when:
+    - vless_manage_firewall
+    - vless_ufw.rc == 0
+    - "'Status: active' in vless_ufw.stdout"
+
+- name: Detect firewalld
+  ansible.builtin.command: firewall-cmd --state
+  register: vless_firewalld
+  changed_when: false
+  failed_when: false
+
+- name: Close port in firewalld
+  ansible.posix.firewalld:
+    port: "{{ vless_listen_port }}/tcp"
+    permanent: true
+    immediate: true
+    state: disabled
+  when:
+    - vless_manage_firewall
+    - vless_firewalld.rc == 0
+
+- name: Remove files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "/etc/systemd/system/{{ vless_service }}.service"
+    - "{{ vless_bin }}"
+    - "{{ vless_config_dir }}"
+
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Remove system user
+  ansible.builtin.user:
+    name: "{{ vless_user }}"
+    state: absent

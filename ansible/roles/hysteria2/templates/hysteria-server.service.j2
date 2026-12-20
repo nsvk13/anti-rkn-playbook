@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Hysteria2 server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ hysteria2_user }}
+Group={{ hysteria2_user }}
+WorkingDirectory={{ hysteria2_data_dir }}
+ExecStart={{ hysteria2_bin }} server --config {{ hysteria2_config_dir }}/config.yaml
+Environment=HYSTERIA_LOG_LEVEL=info
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_BIND_SERVICE CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE CAP_NET_RAW
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths={{ hysteria2_data_dir }}
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target

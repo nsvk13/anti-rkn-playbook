@@ -1,0 +1,50 @@
+---
+# present — установить/обновить, absent — снести
+hysteria2_state: present
+
+# версия без префикса "app/v"
+hysteria2_version: "2.14.1"
+hysteria2_repo: "HyNetworks/hysteria"
+
+hysteria2_listen_port: 443
+
+# auth: обязательный, задаётся в инвентаре/vault
+hysteria2_auth_password: ""
+
+# tls: acme | self_signed | files
+hysteria2_tls_mode: self_signed
+hysteria2_domain: ""
+hysteria2_acme_email: ""
+# для tls_mode=files: пути к сертификату и ключу на целевом хосте
+hysteria2_tls_cert: ""
+hysteria2_tls_key: ""
+# CN/SNI для self_signed
+hysteria2_self_signed_cn: "www.bing.com"
+hysteria2_self_signed_days: 3650
+
+# obfs salamander: пустой пароль — obfs выключен (ломает masquerade по HTTP/3)
+hysteria2_obfs_password: ""
+
+# куда проксировать неавторизованные запросы, чтобы сервер выглядел как обычный сайт
+hysteria2_masquerade_url: "https://www.bing.com/"
+
+# лимиты в формате hysteria ("100 mbps"); пусто — Brutal не форсим, BBR
+hysteria2_bandwidth_up: ""
+hysteria2_bandwidth_down: ""
+hysteria2_ignore_client_bandwidth: false
+
+# port hopping: nftables DNAT диапазона UDP-портов на hysteria2_listen_port
+hysteria2_port_hopping: true
+hysteria2_port_hopping_start: 20000
+hysteria2_port_hopping_end: 50000
+
+# открывать порты в ufw/firewalld, если они активны (сами фаерволы роль не включает)
+hysteria2_manage_firewall: true
+
+# увеличенные UDP-буферы по рекомендации апстрима
+hysteria2_tune_sysctl: true
+hysteria2_udp_buffer_size: 16777216
+
+# имя в клиентской ссылке
+hysteria2_client_name: "{{ inventory_hostname }}"
+hysteria2_client_host: "{{ hysteria2_domain | default('', true) or ansible_facts['default_ipv4']['address'] }}"

@@ -1,0 +1,64 @@
+---
+argument_specs:
+  main:
+    short_description: VLESS + Reality server (sing-box)
+    description:
+      - Устанавливает sing-box из релизов GitHub с проверкой sha256.
+      - Поднимает VLESS + XTLS Vision + Reality на TCP, systemd-сервис от непривилегированного пользователя.
+      - UUID, ключи Reality и short_id генерируются на хосте при первом запуске.
+      - Выводит клиентскую ссылку vless://.
+    author:
+      - Nikita Simakin (@nsvk13)
+    options:
+      vless_state:
+        type: str
+        choices: [present, absent]
+        default: present
+        description: present — установить, absent — удалить.
+      vless_singbox_version:
+        type: str
+        default: "1.14.10"
+        description: Версия sing-box без префикса v.
+      vless_singbox_repo:
+        type: str
+        default: SagerNet/sing-box
+        description: GitHub-репозиторий с релизами.
+      vless_listen_port:
+        type: int
+        default: 443
+        description: TCP-порт сервера.
+      vless_reality_target:
+        type: str
+        default: www.nvidia.com:443
+        description: Сайт-маска Reality (host:port) с TLS 1.3 и h2.
+      vless_reality_server_names:
+        type: list
+        elements: str
+        default: [www.nvidia.com]
+        description: Допустимые SNI; первый идёт в клиентскую ссылку.
+      vless_flow:
+        type: str
+        default: xtls-rprx-vision
+        description: Flow клиента.
+      vless_fingerprint:
+        type: str
+        default: chrome
+        description: uTLS-отпечаток клиента в ссылке.
+      vless_block_bittorrent:
+        type: bool
+        default: true
+        description: Блокировать BitTorrent через сервер.
+      vless_block_private:
+        type: bool
+        default: true
+        description: Блокировать доступ клиентов в приватные сети VPS.
+      vless_manage_firewall:
+        type: bool
+        default: true
+        description: Открывать порт в ufw/firewalld, если они активны.
+      vless_client_name:
+        type: str
+        description: Метка в клиентской ссылке.
+      vless_client_host:
+        type: str
+        description: Хост в клиентской ссылке, по умолчанию IPv4 хоста.

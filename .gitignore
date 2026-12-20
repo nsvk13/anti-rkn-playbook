@@ -1,0 +1,9 @@
+# секреты и свой инвентарь
+ansible/.vault_pass
+ansible/.vault_pass.new
+ansible/inventory/local/
+
+# окружение
+.ansible/
+.direnv/
+*.retry

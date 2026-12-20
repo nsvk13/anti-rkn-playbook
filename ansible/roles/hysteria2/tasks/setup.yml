@@ -1,0 +1,35 @@
+---
+- name: Check installed version
+  ansible.builtin.command: "{{ hysteria2_bin }} version"
+  register: hysteria2_installed
+  changed_when: false
+  failed_when: false
+
+- name: Download and verify binary
+  when: >-
+    hysteria2_installed.rc != 0 or
+    ('v' ~ hysteria2_version) not in hysteria2_installed.stdout
+  block:
+    - name: Fetch release hashes
+      ansible.builtin.uri:
+        url: "{{ hysteria2_release_url }}/hashes.txt"
+        return_content: true
+      register: hysteria2_hashes
+
+    - name: Extract checksum for {{ hysteria2_asset }}
+      ansible.builtin.set_fact:
+        hysteria2_sha256: >-
+          {{ hysteria2_hashes.content
+             | regex_search('(?m)^([0-9a-f]{64})\s+\S*/' ~ hysteria2_asset ~ '$', '\1')
+             | first }}
+
+    - name: Download binary
+      ansible.builtin.get_url:
+        url: "{{ hysteria2_release_url }}/{{ hysteria2_asset }}"
+        dest: "{{ hysteria2_bin }}"
+        checksum: "sha256:{{ hysteria2_sha256 }}"
+        owner: root
+        group: root
+        mode: "0755"
+        force: true
+      notify: Restart hysteria2

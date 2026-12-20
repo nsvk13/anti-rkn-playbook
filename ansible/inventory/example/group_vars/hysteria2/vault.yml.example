@@ -1,0 +1,5 @@
+---
+# Шаблон секретов. `make init` генерирует vault.yml со случайными значениями и шифрует его.
+# Вручную: заполни, сохрани как vault.yml и выполни `make vault-encrypt`.
+vault_hysteria2_auth_password: "CHANGE_ME_min_16_chars"
+vault_hysteria2_obfs_password: "CHANGE_ME"
